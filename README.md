@@ -8,6 +8,7 @@ discover songs by genre and mood.
 
 ## Features
 - Home and About Us pages (this base website)
+- Register, login and logout (`feature/login`): passwords are hashed, logout is a POST with a CSRF token
 
 More features are added on their own branches and merged into `main` (see the Git history).
 
@@ -58,6 +59,7 @@ music_discovery/
   data/                   one csv file per table, plus genre_mood_tags.csv
   app/
     __init__.py  routes.py  db.py
+    auth.py  forms.py       (feature/login)
     static/stylesheet.css
     templates/
   tests/                  pytest tests

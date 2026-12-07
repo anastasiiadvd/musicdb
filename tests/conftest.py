@@ -54,3 +54,27 @@ def db():
     conn = connect()
     yield conn
     conn.close()
+
+
+# The demo users loaded from data/users.csv (password in the file, hashed in the database)
+DEMO_USER = {'username': 'maya_k', 'password': 'Tune!Maya21'}
+
+
+@pytest.fixture()
+def login(client):
+    """Return a function that signs a user in. It signs in the demo user maya_k by default."""
+    def do_login(username=DEMO_USER['username'], password=DEMO_USER['password'], **extra):
+        data = {'username': username, 'password': password}
+        data.update(extra)
+        return client.post('/login', data=data)
+    return do_login
+
+
+@pytest.fixture(autouse=True)
+def remove_test_users(db):
+    """After each test, delete the accounts that the tests registered (their names start with pytest_)."""
+    yield
+    cur = db.cursor()
+    cur.execute("delete from users where username like 'pytest\\_%'")
+    db.commit()
+    cur.close()
