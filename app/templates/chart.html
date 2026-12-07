@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h1>Songs by Genre</h1>
+    <p>How many songs the database holds in each genre. Select a bar to see those songs.</p>
+
+    <div class="chart-card">
+        <svg class="chart" viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img"
+             aria-label="Bar chart of the number of songs in each genre">
+            {# vertical gridlines with the numbers under them #}
+            {% for tick in chart.ticks %}
+            <line class="grid" x1="{{ tick.x }}" y1="0" x2="{{ tick.x }}" y2="{{ chart.plot_height }}"></line>
+            <text class="axis-label" x="{{ tick.x }}" y="{{ chart.plot_height + 22 }}" text-anchor="middle">{{ tick.value }}</text>
+            {% endfor %}
+
+            {# one bar per genre, each one links to the search page for that genre #}
+            {% for bar in chart.bars %}
+            <a href="{{ url_for('search.search', genre=bar.genre_id) }}">
+                <title>{{ bar.name }}: {{ bar.count }} song{{ '' if bar.count == 1 else 's' }}</title>
+                <text class="bar-label" x="{{ chart.label_width - 12 }}" y="{{ bar.y + chart.bar_height / 2 + 5 }}" text-anchor="end">{{ bar.name }}</text>
+                <rect class="bar" x="{{ chart.label_width }}" y="{{ bar.y }}" width="{{ bar.width }}" height="{{ chart.bar_height }}" rx="6"></rect>
+                <text class="bar-value" x="{{ chart.label_width + bar.width + 8 }}" y="{{ bar.y + chart.bar_height / 2 + 5 }}">{{ bar.count }}</text>
+            </a>
+            {% endfor %}
+        </svg>
+    </div>
+
+    {% if top %}
+    <p class="note chart-summary">{{ total }} songs in {{ genres }} genres. The biggest genre is <b>{{ top[1] }}</b> with {{ top[2] }} songs.</p>
+    {% endif %}
+{% endblock %}

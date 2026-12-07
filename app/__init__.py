@@ -30,3 +30,6 @@ app.register_blueprint(search.bp)
 
 from app import favourites  # noqa: E402
 app.register_blueprint(favourites.bp)
+
+from app import charts  # noqa: E402
+app.register_blueprint(charts.bp)
