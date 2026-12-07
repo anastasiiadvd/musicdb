@@ -23,6 +23,9 @@ def login_required(view):
     def wrapped_view(*args, **kwargs):
         if 'user_id' not in session:
             flash('Please sign in to continue.')
+            if request.method != 'GET':
+                # a form POST address cannot be opened again with GET, so there is nothing to return to
+                return redirect(url_for('auth.login'))
             # remember the page that was asked for, so the user returns to it after signing in
             target = request.path + ('?' + request.query_string.decode() if request.query_string else '')
             return redirect(url_for('auth.login', next=target))

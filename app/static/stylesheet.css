@@ -447,3 +447,37 @@ button.link:focus-visible {
     background: var(--accent);
     outline: none;
 }
+
+/* small buttons for Save / Remove in a table row */
+button.small {
+    padding: 0.35rem 0.9rem;
+    font-size: 0.85rem;
+}
+
+button.secondary {
+    background: var(--bg-input);
+    color: var(--text);
+}
+
+button.secondary:hover {
+    background: var(--accent-soft);
+}
+
+/* the sign-in hint under the search results */
+p.note a {
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+p.note a:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+    /* on phones the favourites table keeps its Remove button (column 5) and hides only the date */
+    table.results.favourites th:nth-child(5),
+    table.results.favourites td:nth-child(5) {
+        display: table-cell;
+    }
+}

@@ -10,6 +10,7 @@ discover songs by genre and mood.
 - Home and About Us pages (this base website)
 - Register, login and logout (`feature/login`): passwords are hashed, logout is a POST with a CSRF token
 - Search by genre and filter by mood (`feature/search`): parameterised SQL, 20 songs per page
+- Favourites (`feature/favourites`): save and remove songs, a My Favourites page, login required
 
 More features are added on their own branches and merged into `main` (see the Git history).
 
@@ -62,6 +63,7 @@ music_discovery/
     __init__.py  routes.py  db.py
     auth.py  forms.py       (feature/login)
     search.py               (feature/search)
+    favourites.py           (feature/favourites)
     static/stylesheet.css
     templates/
   tests/                  pytest tests

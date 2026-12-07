@@ -1,7 +1,7 @@
 # Feature: search the songs by genre and filter them by mood, with paging.
 import math
 
-from flask import Blueprint, render_template, request
+from flask import Blueprint, render_template, request, session
 
 from app.db import get_db
 
@@ -90,6 +90,14 @@ def search():
 
     songs, total, pages, page = find_songs(genre_id, mood_id, page)
 
+    # the ids of the songs this user already saved, so each row shows Save or Remove
+    favourite_ids = set()
+    if 'user_id' in session:
+        cur = get_db().cursor()
+        cur.execute("select song_id from favourites where user_id = %s", (session['user_id'],))
+        favourite_ids = {row[0] for row in cur.fetchall()}
+        cur.close()
+
     return render_template('search.html', title='Search', genres=genres, moods=moods, songs=songs,
-                           total=total, pages=pages, page=page,
+                           total=total, pages=pages, page=page, favourite_ids=favourite_ids,
                            selected_genre=genre_id, selected_mood=mood_id)

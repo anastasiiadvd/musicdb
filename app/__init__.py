@@ -27,3 +27,6 @@ app.register_blueprint(auth.bp)
 
 from app import search  # noqa: E402
 app.register_blueprint(search.bp)
+
+from app import favourites  # noqa: E402
+app.register_blueprint(favourites.bp)
