@@ -3,73 +3,64 @@
 **Student:** Anastasiia Davydchuk (R00250753)
 **Module:** INFO8021 DevOps Strategy and Automation
 
-A Flask web application connected to a PostgreSQL database that lets users search a music
-database by genre and mood. Target audience: music listeners aged 16-35 (students, gym-goers,
-commuters and casual listeners).
+A Flask web application connected to a PostgreSQL database that lets music listeners aged 16-35
+discover songs by genre and mood.
 
 ## Features
-1. Search for music by genre
-2. Register
-3. Login
-4. Filter music by mood
-5. Add a song to favourites
-6. Display a graph of song frequency by genre
+- Home and About Us pages (this base website)
 
-## Technologies
-Python / Flask, Flask-WTF, PostgreSQL, psycopg2, Werkzeug,
-Git / GitHub, Docker, YAML pipeline, Visual Studio Code. Planned versions are in `tech-spec.yml`;
-installed package versions are in `requirements.txt`.
+More features are added on their own branches and merged into `main` (see the Git history).
 
-## Branches
-- `main` - initial website (Home and About Us pages, no functionality)
-- `feature/login` - register (sign up), login and logout (uses the `users` table)
-- `feature/search` - search by genre and mood (uses the `song`, `genre`, `mood` and `song_mood` tables)
-
-The feature branches are intentionally not merged into `main`.
-
-## Setup
-1. Create and activate a virtual environment, then install the packages:
+## Setup (local)
+1. Create a virtual environment and install the packages
    ```
    python -m venv .venv
-   .venv\Scripts\activate
-   pip install -r requirements.txt
+   .venv\Scripts\activate          (Windows)    source .venv/bin/activate    (macOS/Linux)
+   pip install -r requirements-dev.txt
    ```
-2. Open `initialise_db.py`, `populate_db.py` and `config.py` and replace `YOUR_PASSWORD_HERE` with your
-   own PostgreSQL password.
-3. Create the database and tables, then load the data:
+2. Copy `.env.example` to `.env` and enter your PostgreSQL password (and a long random SECRET_KEY).
+3. Create the database and load the data (both scripts are safe to run again)
    ```
    python initialise_db.py
-   python populate_db.py
+   python populate_db.py            (add --reset to empty the tables and load again)
    ```
-   Run `populate_db.py` once on empty tables. To start again, delete the tables in pgAdmin
-   (music_discovery > Schemas > public > Tables, right-click, Drop (Force)), then run both scripts again.
-4. Run the website and open http://127.0.0.1:5000
+4. Start the site and open http://127.0.0.1:5000
    ```
    python run.py
    ```
 
+## Run the tests
+```
+pytest
+flake8
+```
+The tests build their own database called `music_discovery_test` and drop it afterwards.
+
+## Run with Docker (production)
+```
+docker compose up --build
+```
+Open http://localhost:8000. The container creates and fills the database on first start.
+
 ## Project structure
 ```
 music_discovery/
-  run.py                  starts the website
-  config.py               Flask and database settings
+  run.py                  starts the website (gunicorn loads run:app)
+  config.py               settings read from environment variables / .env
   initialise_db.py        creates the database and tables
   populate_db.py          loads the CSV files into the tables
-  requirements.txt
-  tech-spec.yml
+  wait_for_db.py          waits for PostgreSQL (used by Docker)
+  requirements.txt        packages for the website
+  requirements-dev.txt    packages for testing
+  tech-spec.yml           tools and versions
+  Dockerfile  docker-compose.yml  docker-entrypoint.sh
   sql/create_tables.sql
   data/                   one csv file per table, plus genre_mood_tags.csv
   app/
-    __init__.py  routes.py
+    __init__.py  routes.py  db.py
     static/stylesheet.css
-    templates/    base.html  index.html  about.html
+    templates/
+  tests/                  pytest tests
+  .github/workflows/ci.yml
   extras/                 optional: prepare_data.py and the raw Kaggle file
 ```
-
-## Data sources
-- **Songs:** Kaggle "Most Streamed Spotify Songs 2024" (4,600 rows). Cleaned and reduced to the top
-  100 songs (rules are in the report; `extras/prepare_data.py` applies them).
-- **Genre and mood tags:** not in the Kaggle file. Assigned with GenAI assistance
-  (`data/genre_mood_tags.csv`), then split into `genre.csv`, `mood.csv` and `song_mood.csv`.
-- **Users and favourites:** 21 fictional demo users and 59 favourites generated with GenAI
-  (`data/users.csv`, `data/favourites.csv`). Passwords are demo values only and are hashed on load.

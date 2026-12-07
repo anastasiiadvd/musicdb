@@ -1,46 +1,57 @@
-#import packages to allow a connection to the postgreSQL database and to catch its error messages
-import psycopg2
-import psycopg2.errors
+# Creates the music_discovery database and its tables.
+# Safe to run more than once: nothing is changed if the database and tables already exist.
+import os
 
-#connect to the default postgres database (replace YOUR_PASSWORD_HERE with your own password)
-conn = psycopg2.connect(database="postgres", user="postgres", password="YOUR_PASSWORD_HERE", host="localhost", port="5432")
+from psycopg2 import sql
 
-#create database cannot run inside a transaction, so autocommit is switched on
-conn.autocommit = True
+from app.db import connect
+from config import Config
 
-#create a cursor/pointer
-cur = conn.cursor()
+# the file that holds the sql code for the tables, found relative to this script
+SQL_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sql', 'create_tables.sql')
 
-#create the database, or print a message if it already exists
-try:
-    cur.execute("create database music_discovery;")
-    print("Database music_discovery created.")
-except psycopg2.errors.DuplicateDatabase:
-    print("Database music_discovery already exists.")
 
-#close the cursor and the connection to the postgres database
-cur.close()
-conn.close()
+def create_database():
+    """Create the database if it does not exist yet. Returns True when it was created."""
+    # connect to the default postgres database, because music_discovery may not exist yet
+    conn = connect('postgres')
 
-#connect to the new database (replace YOUR_PASSWORD_HERE with your own password)
-conn = psycopg2.connect(database="music_discovery", user="postgres", password="YOUR_PASSWORD_HERE", host="localhost", port="5432")
-cur = conn.cursor()
+    # CREATE DATABASE cannot run inside a transaction, so autocommit is switched on
+    conn.autocommit = True
+    cur = conn.cursor()
 
-#open the file holding the sql code that creates the tables
-with open('./sql/create_tables.sql') as sqlfile:
-    sql = sqlfile.read()
+    # ask PostgreSQL whether the database is already there (the name is passed as a parameter)
+    cur.execute("select 1 from pg_database where datname = %s", (Config.DB_NAME,))
+    created = cur.fetchone() is None
+    if created:
+        # an identifier (a database name) cannot be a %s parameter, so psycopg2.sql quotes it safely
+        cur.execute(sql.SQL("create database {}").format(sql.Identifier(Config.DB_NAME)))
 
-    #execute the sql code
-    cur.execute(sql)
+    # close the cursor and the connection to the postgres database
+    cur.close()
+    conn.close()
+    return created
 
-    #close the sql file
-    sqlfile.close()
 
-#commit the sql code to the database
-conn.commit()
-print("Tables created.")
+def create_tables():
+    """Run sql/create_tables.sql. The script uses 'create table if not exists'."""
+    conn = connect()
+    cur = conn.cursor()
 
-#close the cursor object in the database
-cur.close()
-#close the database connection.
-conn.close()
+    # open the file holding the sql code that creates the tables and execute it
+    with open(SQL_FILE) as sqlfile:
+        cur.execute(sqlfile.read())
+
+    # commit the sql code to the database and close the connection
+    conn.commit()
+    cur.close()
+    conn.close()
+
+
+if __name__ == '__main__':
+    if create_database():
+        print("Database " + Config.DB_NAME + " created.")
+    else:
+        print("Database " + Config.DB_NAME + " already exists.")
+    create_tables()
+    print("Tables created.")
