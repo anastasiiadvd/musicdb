@@ -24,3 +24,6 @@ from app import routes  # noqa: E402,F401
 # register the blueprint of each feature
 from app import auth  # noqa: E402
 app.register_blueprint(auth.bp)
+
+from app import search  # noqa: E402
+app.register_blueprint(search.bp)
