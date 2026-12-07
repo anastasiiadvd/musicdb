@@ -481,3 +481,70 @@ p.note a:hover {
         display: table-cell;
     }
 }
+
+/* genre bar chart (an inline SVG, coloured with the same variables as the rest of the site) */
+.chart-card {
+    margin: 1.5rem 0;
+    padding: 1.5rem 1rem 1rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+}
+
+svg.chart {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+svg.chart .grid {
+    stroke: var(--border);
+    stroke-width: 1;
+}
+
+svg.chart .axis-label {
+    fill: var(--text-muted);
+    font-size: 12px;
+}
+
+svg.chart .bar-label {
+    fill: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+svg.chart .bar {
+    fill: var(--accent);
+    transition: fill 0.2s ease;
+}
+
+svg.chart a:hover .bar,
+svg.chart a:focus-visible .bar {
+    fill: var(--accent-hover);
+}
+
+svg.chart .bar-value {
+    fill: var(--text-muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+p.chart-summary {
+    margin: 0 auto;
+}
+
+/* keep the table inside the card: text may wrap, only the button column stays on one line */
+table.results th,
+table.results td {
+    white-space: normal;
+    padding: 0.85rem 0.75rem;
+}
+
+table.results td:last-child {
+    white-space: nowrap;
+}
+
+/* genre names such as Hip-Hop stay on one line */
+table.results td:nth-child(3) {
+    white-space: nowrap;
+}

@@ -16,6 +16,7 @@
             <a href="{{ url_for('index') }}">Home</a>
             <a href="{{ url_for('about') }}">About Us</a>
             <a href="{{ url_for('search.search') }}">Search</a>
+            <a href="{{ url_for('charts.chart') }}">Genre Chart</a>
             {% if session.get('username') %}
             <a href="{{ url_for('favourites.my_favourites') }}">My Favourites</a>
             <form class="inline" method="post" action="{{ url_for('auth.logout') }}">
