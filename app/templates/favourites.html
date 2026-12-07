@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h1>My Favourites</h1>
+    {% if songs %}
+    <p class="result-count">You have saved {{ songs|length }} song{{ '' if songs|length == 1 else 's' }}.</p>
+    <div class="table-wrap">
+        <table class="results favourites">
+            <tr>
+                <th>Title</th>
+                <th>Artist</th>
+                <th>Genre</th>
+                <th>Saved on</th>
+                <th></th>
+            </tr>
+            {% for song in songs %}
+            <tr>
+                <td class="title">{{ song.title }}</td>
+                <td>{{ song.artist }}</td>
+                <td>{{ song.genre }}</td>
+                <td>{{ song.added.strftime('%d %b %Y') }}</td>
+                <td>
+                    <form class="inline" method="post" action="{{ url_for('favourites.remove_favourite', song_id=song.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="next" value="{{ url_for('favourites.my_favourites') }}">
+                        <button type="submit" class="small secondary">Remove</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+    {% else %}
+    <p>You have no favourites yet. <a href="{{ url_for('search.search') }}">Search for music</a> and save the songs you love.</p>
+    {% endif %}
+{% endblock %}

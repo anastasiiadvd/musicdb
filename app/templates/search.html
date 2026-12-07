@@ -37,6 +37,7 @@
                 <th>Moods</th>
                 <th>Released</th>
                 <th>Popularity</th>
+                {% if session.get('user_id') %}<th></th>{% endif %}
             </tr>
             {% for song in songs %}
             <tr>
@@ -46,10 +47,30 @@
                 <td>{{ song.moods }}</td>
                 <td>{{ song.year }}</td>
                 <td class="popularity">{{ song.popularity }}</td>
+                {% if session.get('user_id') %}
+                <td>
+                    {% if song.id in favourite_ids %}
+                    <form class="inline" method="post" action="{{ url_for('favourites.remove_favourite', song_id=song.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="next" value="{{ request.full_path }}">
+                        <button type="submit" class="small secondary">&#9829; Saved</button>
+                    </form>
+                    {% else %}
+                    <form class="inline" method="post" action="{{ url_for('favourites.add_favourite', song_id=song.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="next" value="{{ request.full_path }}">
+                        <button type="submit" class="small">&#9825; Save</button>
+                    </form>
+                    {% endif %}
+                </td>
+                {% endif %}
             </tr>
             {% endfor %}
         </table>
     </div>
+    {% if not session.get('user_id') %}
+    <p class="note"><a href="{{ url_for('auth.login', next=request.full_path) }}">Sign in</a> to save songs to your favourites.</p>
+    {% endif %}
 
     {% if pages > 1 %}
     <div class="pagination">
