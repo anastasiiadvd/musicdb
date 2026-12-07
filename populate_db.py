@@ -1,109 +1,97 @@
-#import packages to allow to open a csv file and a connection to postgreSQL database
-import psycopg2
+# Loads the csv files in data/ into the tables.
+#   python populate_db.py            fills the tables once (does nothing if they already hold data)
+#   python populate_db.py --reset    empties the tables first, then loads the data again
 import csv
+import os
+import sys
 
-#import security to encrypt password before inserting in to table.
+# security helper to hash a password before it is inserted into the users table
 from werkzeug.security import generate_password_hash
 
-#connect to the database (replace YOUR_PASSWORD_HERE with your own password)
-conn = psycopg2.connect(database="music_discovery", user="postgres", password="YOUR_PASSWORD_HERE", host="localhost", port="5432")
+from app.db import connect
 
-#create a cursor/pointer
-cur = conn.cursor()
+# the csv files are found relative to this script, so it works from any folder
+DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data')
 
-#store the path of the csv files in a variable
-path = './data/'
+# every table, in the order they are filled
+TABLES = ['genre', 'mood', 'users', 'song', 'song_mood', 'favourites']
 
-#The tables are empty, so the database numbers the rows 1, 2, 3... in the order they are inserted.
-#The csv files that link tables together (songs.csv, song_mood.csv, favourites.csv) use these row numbers
-#as ids, so the tables must be filled in this order: genre, mood, users, song, song_mood, favourites.
 
-#open data file and read in data row by row to insert into table genre
-with open(path + 'genre.csv', newline='') as csvfile:
-    dataReader = csv.reader(csvfile, delimiter=',')
-    for row in dataReader:
-        #create the sql code to insert the values into the table genre
-        sql = "insert into genre (name) values ('" + row[0] + "');"
+def read_csv(name):
+    """Return the rows of one csv file (the files have no header row)."""
+    with open(os.path.join(DATA_DIR, name), newline='', encoding='utf-8') as csvfile:
+        return list(csv.reader(csvfile, delimiter=','))
 
-        #execute the sql code
-        cur.execute(sql)
 
-    #close the csv file
-    csvfile.close()
+def tables_have_data(cur):
+    """True when any table already holds rows."""
+    for table in TABLES:
+        # table names come from the fixed list above, never from user input
+        cur.execute("select exists (select 1 from " + table + ")")
+        if cur.fetchone()[0]:
+            return True
+    return False
 
-#open data file and read in data row by row to insert into table mood
-with open(path + 'mood.csv', newline='') as csvfile:
-    dataReader = csv.reader(csvfile, delimiter=',')
-    for row in dataReader:
-        #create the sql code to insert the values into the table mood
-        sql = "insert into mood (name) values ('" + row[0] + "');"
 
-        #execute the sql code
-        cur.execute(sql)
+def populate(reset=False):
+    """Load the csv files. Returns True when data was loaded, False when it was skipped."""
+    conn = connect()
+    cur = conn.cursor()
 
-    #close the csv file
-    csvfile.close()
+    if reset:
+        # empty every table and restart the id numbers at 1
+        cur.execute("truncate " + ", ".join(TABLES) + " restart identity cascade")
+    elif tables_have_data(cur):
+        cur.close()
+        conn.close()
+        return False
 
-#open data file and read in data row by row to insert into table users
-with open(path + 'users.csv', newline='') as csvfile:
-    dataReader = csv.reader(csvfile, delimiter=',')
-    for row in dataReader:
-        #create the sql code to insert the values into the table users, the password is hashed first
-        sql = "insert into users (username, email, password_hash, role) values ('" + row[0] + "','" + row[1] + "','" + generate_password_hash(row[2]) + "','" + row[3] + "');"
+    # The csv files that link tables together use the row number of the other file as the id
+    # (song 1 is the first line of songs.csv). The database gives out the real ids, so each
+    # new id is stored in a list and the row number is looked up in that list.
+    # Every value is passed as a %s parameter, so quotes in titles cannot break the sql.
+    genre_ids = []
+    for row in read_csv('genre.csv'):
+        cur.execute("insert into genre (name) values (%s) returning genre_id", (row[0],))
+        genre_ids.append(cur.fetchone()[0])
 
-        #execute the sql code
-        cur.execute(sql)
+    mood_ids = []
+    for row in read_csv('mood.csv'):
+        cur.execute("insert into mood (name) values (%s) returning mood_id", (row[0],))
+        mood_ids.append(cur.fetchone()[0])
 
-    #close the csv file
-    csvfile.close()
+    user_ids = []
+    for row in read_csv('users.csv'):
+        # the password is hashed first, so it is never stored as plain text
+        cur.execute("insert into users (username, email, password_hash, role) values (%s, %s, %s, %s) "
+                    "returning user_id", (row[0], row[1], generate_password_hash(row[2]), row[3]))
+        user_ids.append(cur.fetchone()[0])
 
-#open data file and read in data row by row to insert into table song
-with open(path + 'songs.csv', newline='') as csvfile:
-    dataReader = csv.reader(csvfile, delimiter=',')
-    for row in dataReader:
-        #an apostrophe would end the sql text early, so each one is doubled (Livin' becomes Livin'')
-        title = row[0].replace("'", "''")
-        artist = row[1].replace("'", "''")
-        album = row[2].replace("'", "''")
+    song_ids = []
+    for row in read_csv('songs.csv'):
+        cur.execute("insert into song (title, artist_name, album_name, release_date, spotify_streams, "
+                    "spotify_popularity, explicit, genre_id) values (%s, %s, %s, %s, %s, %s, %s, %s) "
+                    "returning song_id",
+                    (row[0], row[1], row[2], row[3], row[4], row[5], row[6], genre_ids[int(row[7]) - 1]))
+        song_ids.append(cur.fetchone()[0])
 
-        #create the sql code to insert the values into the table song
-        sql = "insert into song (title, artist_name, album_name, release_date, spotify_streams, spotify_popularity, explicit, genre_id) values ('" + title + "','" + artist + "','" + album + "','" + row[3] + "','" + row[4] + "','" + row[5] + "','" + row[6] + "','" + row[7] + "');"
+    for row in read_csv('song_mood.csv'):
+        cur.execute("insert into song_mood (song_id, mood_id) values (%s, %s)",
+                    (song_ids[int(row[0]) - 1], mood_ids[int(row[1]) - 1]))
 
-        #execute the sql code
-        cur.execute(sql)
+    for row in read_csv('favourites.csv'):
+        cur.execute("insert into favourites (user_id, song_id) values (%s, %s)",
+                    (user_ids[int(row[0]) - 1], song_ids[int(row[1]) - 1]))
 
-    #close the csv file
-    csvfile.close()
+    # commit the sql code to the database and close the connection
+    conn.commit()
+    cur.close()
+    conn.close()
+    return True
 
-#open data file and read in data row by row to insert into table song_mood
-with open(path + 'song_mood.csv', newline='') as csvfile:
-    dataReader = csv.reader(csvfile, delimiter=',')
-    for row in dataReader:
-        #create the sql code to insert the values into the table song_mood
-        sql = "insert into song_mood (song_id, mood_id) values ('" + row[0] + "','" + row[1] + "');"
 
-        #execute the sql code
-        cur.execute(sql)
-
-    #close the csv file
-    csvfile.close()
-
-#open data file and read in data row by row to insert into table favourites
-with open(path + 'favourites.csv', newline='') as csvfile:
-    dataReader = csv.reader(csvfile, delimiter=',')
-    for row in dataReader:
-        #create the sql code to insert the values into the table favourites
-        sql = "insert into favourites (user_id, song_id) values ('" + row[0] + "','" + row[1] + "');"
-
-        #execute the sql code
-        cur.execute(sql)
-
-    #close the csv file
-    csvfile.close()
-
-#commit the sql code to the database
-conn.commit()
-#close the cursor object in the database
-cur.close()
-#close the database connection.
-conn.close()
+if __name__ == '__main__':
+    if populate(reset='--reset' in sys.argv):
+        print("Data loaded.")
+    else:
+        print("Tables already hold data, nothing loaded. Use --reset to load the data again.")

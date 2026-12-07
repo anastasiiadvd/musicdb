@@ -392,3 +392,58 @@ main > p:not(.note) {
         display: none;
     }
 }
+
+/* small forms inside the navigation bar or a table row (for example the Logout button).
+   They must not look like the big login card, so the card styles are switched off. */
+form.inline {
+    display: inline;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: none;
+    box-shadow: none;
+}
+
+/* a button that looks like a navigation link */
+button.link {
+    background: none;
+    padding: 0.35rem 0.75rem;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    font-weight: 600;
+    border-radius: 999px;
+}
+
+button.link:hover,
+button.link:focus-visible {
+    background: var(--bg-input);
+    color: var(--text);
+}
+
+/* previous / next links under the search results */
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1.25rem;
+    margin-top: 1.5rem;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+}
+
+.pagination a {
+    color: var(--text);
+    text-decoration: none;
+    font-weight: 600;
+    padding: 0.4rem 1rem;
+    background: var(--bg-input);
+    border-radius: 999px;
+    transition: background-color 0.2s ease;
+}
+
+.pagination a:hover,
+.pagination a:focus-visible {
+    background: var(--accent);
+    outline: none;
+}

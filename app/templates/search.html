@@ -2,7 +2,7 @@
 
 {% block content %}
     <h1>Search Music</h1>
-    <form action="{{ url_for('search') }}" method="get" class="search-form">
+    <form action="{{ url_for('search.search') }}" method="get" class="search-form">
         <div>
             <label for="genre">Genre</label>
             <select name="genre" id="genre">
@@ -27,7 +27,7 @@
     </form>
 
     {% if songs %}
-    <p>{{ songs|length }} song{{ '' if songs|length == 1 else 's' }} found.</p>
+    <p class="result-count">{{ total }} song{{ '' if total == 1 else 's' }} found.</p>
     <div class="table-wrap">
         <table class="results">
             <tr>
@@ -40,16 +40,28 @@
             </tr>
             {% for song in songs %}
             <tr>
-                <td>{{ song[0] }}</td>
-                <td>{{ song[1] }}</td>
-                <td>{{ song[2] }}</td>
-                <td>{{ song[3] }}</td>
-                <td>{{ song[4].year }}</td>
-                <td>{{ song[5] }}</td>
+                <td class="title">{{ song.title }}</td>
+                <td>{{ song.artist }}</td>
+                <td>{{ song.genre }}</td>
+                <td>{{ song.moods }}</td>
+                <td>{{ song.year }}</td>
+                <td class="popularity">{{ song.popularity }}</td>
             </tr>
             {% endfor %}
         </table>
     </div>
+
+    {% if pages > 1 %}
+    <div class="pagination">
+        {% if page > 1 %}
+        <a href="{{ url_for('search.search', genre=selected_genre, mood=selected_mood, page=page - 1) }}">&laquo; Previous</a>
+        {% endif %}
+        <span>Page {{ page }} of {{ pages }}</span>
+        {% if page < pages %}
+        <a href="{{ url_for('search.search', genre=selected_genre, mood=selected_mood, page=page + 1) }}">Next &raquo;</a>
+        {% endif %}
+    </div>
+    {% endif %}
     {% else %}
     <p>No songs found. Try a different genre or mood.</p>
     {% endif %}

@@ -1,0 +1,2 @@
+# shell scripts must keep Unix line endings or they fail inside the Linux Docker image
+*.sh text eol=lf
